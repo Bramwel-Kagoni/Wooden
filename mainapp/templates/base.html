@@ -1,0 +1,47 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f3ef">
+    <title>{% block title %}Wooden — Quality furniture{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/site.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    {% include 'partials/header.html' %}
+    {% if messages %}<div class="site-messages">{% for message in messages %}<p class="site-message" data-alert-icon="{{ message.tags|default:'info' }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+    <main class="site-main">{% block content %}{% endblock %}</main>
+    {% include 'partials/footer.html' %}
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="{% static 'js/cart-actions.js' %}?v=2"></script>
+    {% if messages %}
+        <script>
+            const storeMessageBox = document.querySelector('.site-messages');
+            const storeMessages = Array.from(document.querySelectorAll('.site-message'));
+            if (window.Swal && storeMessageBox && storeMessages.length) {
+                storeMessageBox.hidden = true;
+                window.siteMessagesPromise = (async () => {
+                    for (const message of storeMessages) {
+                        const icon = message.dataset.alertIcon;
+                        await Swal.fire({
+                            text: message.textContent.trim(),
+                            icon: ['success', 'warning', 'error', 'info'].includes(icon) ? icon : 'info',
+                            confirmButtonColor: '#8b6847'
+                        });
+                    }
+                })();
+            } else {
+                window.siteMessagesPromise = Promise.resolve();
+            }
+        </script>
+    {% else %}
+        <script>window.siteMessagesPromise = Promise.resolve();</script>
+    {% endif %}
+    {% block scripts %}{% endblock %}
+</body>
+</html>

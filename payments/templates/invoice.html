@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Order {{ order.invoice_no }} | Wooden{% endblock %}
+{% block content %}
+<section class="page-wrap">
+    <div class="surface invoice-paper">
+        <div style="display:flex;justify-content:space-between;gap:20px;align-items:start;flex-wrap:wrap">
+            <div><p class="muted">Order summary</p><h1 class="page-heading">{{ order.invoice_no }}</h1></div>
+            <span id="payment-status-badge" class="status-pill {% if order.paid_status %}status-confirmed{% else %}status-pending{% endif %}" aria-live="polite">{% if order.paid_status %}Payment confirmed{% else %}Payment pending{% endif %}</span>
+        </div>
+        <p class="muted">Placed {{ order.order_date|date:"F j, Y" }}</p>
+        <table class="table-clean">
+            <thead><tr><th>Item</th><th>Price</th><th>Qty</th><th>Total</th></tr></thead>
+            <tbody>{% for item in items %}<tr><td>{{ item.item.title }}</td><td>${{ item.price }} USD</td><td>{{ item.qty }}</td><td>${{ item.total }} USD</td></tr>{% endfor %}</tbody>
+        </table>
+        {% if order.delivery %}<div class="account-delivery-status"><strong>{{ order.delivery.get_method_display }} · {{ order.delivery.county.name }}</strong><p>{% if order.delivery.pickup_point %}{{ order.delivery.pickup_point.name }} · {{ order.delivery.pickup_point.address }}{% else %}{{ order.delivery.delivery_address }}{% endif %}</p><p>Delivery fee: ${{ order.delivery.fee }} USD</p><p>Delivery status: {{ order.delivery.get_status_display }}</p></div>{% endif %}
+        <div class="invoice-summary"><p>Order total: ${{ order.price }} USD</p><h2>Total: ${{ order.price }} USD</h2></div>
+        {% if order.payment_provider == "paystack" and order.payment_amount %}
+            <p class="muted">Paystack amount: KES {{ order.payment_amount }} · Reference: {{ order.transaction_id|default:"Awaiting confirmation" }}</p>
+        {% endif %}
+        {% if order.paid_status and order.inventory_status == "review" %}
+            <p class="stock-note stock-out">Your payment is confirmed. We’re checking product availability and will contact you about this order.</p>
+        {% endif %}
+        {% if not order.paid_status %}
+            <div id="payment-waiting" class="payment-waiting" data-status-url="{% url 'order-payment-status' order.id %}" data-poll-interval="5000" data-max-wait="120000" role="status" aria-live="polite" hidden>
+                <span class="payment-spinner" aria-hidden="true"></span>
+                <div>
+                    <strong id="payment-waiting-title">{% if order.payment_provider == "paystack" %}Confirming your Paystack payment{% else %}Confirming your PayPal payment{% endif %}</strong>
+                    <p id="payment-waiting-message">Your payment provider is sending a secure confirmation. This can take a short time. Please don’t pay again while we check.</p>
+                    <p id="payment-waiting-time" class="muted">Checking automatically…</p>
+                </div>
+                <div id="payment-waiting-actions" class="payment-waiting-actions" hidden>
+                    <button id="payment-check-again" class="button button-secondary" type="button">Check again</button>
+                    <a class="button button-secondary" href="{% url 'support-new' %}">Contact the store</a>
+                </div>
+            </div>
+        {% endif %}
+        <a class="button button-secondary" href="{% url 'index' %}">Back to shop</a>
+    </div>
+</section>
+{% endblock %}
+{% block scripts %}
+{% if not order.paid_status %}
+<script>
+(() => {
+    const panel = document.getElementById("payment-waiting");
+    if (!panel) return;
+    const badge = document.getElementById("payment-status-badge");
+    const title = document.getElementById("payment-waiting-title");
+    const message = document.getElementById("payment-waiting-message");
+    const timeLabel = document.getElementById("payment-waiting-time");
+    const actions = document.getElementById("payment-waiting-actions");
+    const interval = Number(panel.dataset.pollInterval) || 5000;
+    const maxWait = Number(panel.dataset.maxWait) || 120000;
+    let startedAt = 0;
+    let timer = null;
+    let checking = false;
+
+    const showConfirmed = () => {
+        badge.textContent = "Payment confirmed";
+        badge.classList.remove("status-pending");
+        badge.classList.add("status-confirmed");
+        title.textContent = "Payment received";
+        message.textContent = "Your payment has been verified. Your order is now being prepared.";
+        timeLabel.textContent = "";
+        panel.classList.add("payment-waiting-confirmed");
+        panel.querySelector(".payment-spinner")?.remove();
+        actions.hidden = true;
+    };
+
+    const checkStatus = async () => {
+        if (checking) return;
+        checking = true;
+        try {
+            const response = await fetch(panel.dataset.statusUrl, {
+                credentials: "same-origin",
+                headers: {"Accept": "application/json"},
+                cache: "no-store"
+            });
+            if (!response.ok) throw new Error("Payment status is temporarily unavailable");
+            const data = await response.json();
+            if (data.paid) {
+                clearTimeout(timer);
+                showConfirmed();
+                return;
+            }
+            if (Date.now() - startedAt >= maxWait) {
+                clearTimeout(timer);
+                panel.querySelector(".payment-spinner")?.remove();
+                timeLabel.textContent = "Your payment is taking longer than usual to confirm.";
+                message.textContent = "Your order will stay here while we wait. Please don’t pay again. You can check again or contact the store for help.";
+                actions.hidden = false;
+                return;
+            }
+            timeLabel.textContent = "Still waiting for secure confirmation…";
+        } catch (_error) {
+            timeLabel.textContent = "We couldn’t refresh the status just now. We’ll try again shortly.";
+        } finally {
+            checking = false;
+            if (badge.classList.contains("status-pending")) {
+                if (Date.now() - startedAt >= maxWait) {
+                    panel.querySelector(".payment-spinner")?.remove();
+                    timeLabel.textContent = "Your payment is taking longer than usual to confirm.";
+                    message.textContent = "Your order will stay here while we wait. Please don’t pay again. You can check again or contact the store for help.";
+                    actions.hidden = false;
+                } else {
+                    timer = setTimeout(checkStatus, interval);
+                }
+            }
+        }
+    };
+
+    const restartChecks = () => {
+        startedAt = Date.now();
+        actions.hidden = true;
+        panel.querySelector(".payment-spinner")?.remove();
+        const spinner = document.createElement("span");
+        spinner.className = "payment-spinner";
+        spinner.setAttribute("aria-hidden", "true");
+        panel.prepend(spinner);
+        timeLabel.textContent = "Checking automatically…";
+        checkStatus();
+    };
+
+    document.getElementById("payment-check-again")?.addEventListener("click", restartChecks);
+    Promise.resolve(window.siteMessagesPromise)
+        .catch(() => {})
+        .then(() => {
+            panel.hidden = false;
+            restartChecks();
+        });
+})();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,2 @@
+{% extends "notifications/emails/base_email.html" %}
+{% block content %}<h1 style="font-size:22px">{{ subject }}</h1><p>Hello {{ recipient_name }},</p><p>{{ message|linebreaksbr }}</p>{% endblock %}

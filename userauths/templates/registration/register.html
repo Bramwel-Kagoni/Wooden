@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% load socialaccount %}{% block title %}Create account | Wooden{% endblock %}{% block content %}
+<section class="page-wrap"><div class="surface auth-card"><p class="muted">A home for your orders and saved pieces</p><h1 class="page-heading">Create your account</h1>
+<form method="post">{% csrf_token %}{{ form.non_field_errors }}
+{% for field in form %}<div class="form-field">{{ field.label_tag }}{{ field }}{% for error in field.errors %}<small class="stock-note stock-out">{{ error }}</small>{% endfor %}</div>{% endfor %}
+<input type="hidden" name="next" value="{{ request.GET.next }}"><button class="button" type="submit">Create account</button></form>
+{% if social_login_providers.google or social_login_providers.facebook %}<div class="social-login-divider"><span>Or continue with</span></div><div class="social-login-buttons">
+{% if social_login_providers.google %}<a class="social-login-button" href="{% provider_login_url 'google' %}"><span class="social-mark social-google">G</span>Continue with Google</a>{% endif %}
+{% if social_login_providers.facebook %}<a class="social-login-button" href="{% provider_login_url 'facebook' %}"><span class="social-mark social-facebook">f</span>Continue with Facebook</a>{% endif %}
+</div>{% endif %}<p class="muted auth-footnote">Already have an account? <a href="{% url 'login' %}">Sign in</a>.</p></div></section>{% endblock %}

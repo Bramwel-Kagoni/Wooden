@@ -1,0 +1,9 @@
+{% extends "notifications/emails/base_email.html" %}
+{% block content %}
+<h1 style="font-size:24px">Payment confirmed</h1>
+<p>Hello {{ recipient_name }},</p><p>We have received your payment for order <strong>{{ order.invoice_no }}</strong>.</p>
+<p><strong>Amount:</strong> {{ currency }} {{ paid_amount }}<br><strong>Paid with:</strong> {{ payment_method }}</p>
+{% if delivery %}<p><strong>Delivery:</strong> {{ delivery.get_method_display }} · {{ delivery.county.name }}{% if delivery.pickup_point %} · {{ delivery.pickup_point.name }}{% else %} · {{ delivery.delivery_address }}{% endif %}<br><strong>Delivery fee:</strong> USD {{ delivery.fee }}</p>{% endif %}
+<h2 style="font-size:18px">Your items</h2><ul>{% for line in items %}<li>{{ line.item.title }} × {{ line.qty }} — {{ line.total }}</li>{% endfor %}</ul>
+<p>We’ll keep you updated as your order moves forward.</p>
+{% endblock %}

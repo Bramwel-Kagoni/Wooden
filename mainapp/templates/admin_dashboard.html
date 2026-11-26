@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block title %}Store dashboard | Wooden{% endblock %}{% block content %}
+<section class="page-wrap">
+  <p class="muted">Store management</p><h1 class="page-heading">Business dashboard</h1>
+  <div class="account-summary-grid">
+    <div class="surface account-summary"><strong>{{ paid_order_count }}</strong><span>Paid orders</span></div>
+    <div class="surface account-summary"><strong>{{ pending_payment_count }}</strong><span>Payments awaiting confirmation</span></div>
+    <div class="surface account-summary"><strong>{{ delivery_queue_count }}</strong><span>Orders in delivery queue</span></div>
+    <div class="surface account-summary"><strong>{{ pending_refund_count }}</strong><span>Refunds to review</span></div>
+    <div class="surface account-summary"><strong>{{ customer_count }}</strong><span>Customers</span></div>
+    <div class="surface account-summary"><strong>{{ active_product_count }}</strong><span>Products in stock</span></div>
+    <div class="surface account-summary"><strong>{{ open_conversation_count }}</strong><span>Open customer messages</span></div>
+  </div>
+  <section class="surface account-panel"><h2>Paid revenue by currency</h2>{% for row in revenue_by_currency %}<p><strong>{{ row.payment_currency|default:"USD" }} {{ row.total|default:"0.00" }}</strong></p>{% empty %}<p class="muted">No completed payments yet.</p>{% endfor %}<small class="muted">Currencies are kept separate because PayPal and Paystack settle in different currencies.</small></section>
+  <div class="account-columns">
+    <section class="surface account-panel"><h2>Most ordered</h2>{% for product in top_products %}<p>{{ product.item__title }} <span class="muted">{{ product.units_sold }} units · {{ product.order_count }} orders</span></p>{% empty %}<p class="muted">Order rankings will appear after paid orders.</p>{% endfor %}</section>
+    <section class="surface account-panel"><h2>Most wishlisted</h2>{% for product in most_wishlisted %}<p>{{ product.product__title }} <span class="muted">{{ product.saves }} saves</span></p>{% empty %}<p class="muted">Wishlist rankings will appear as signed-in customers save products.</p>{% endfor %}</section>
+  </div>
+  <section class="surface account-panel"><div class="account-section-heading"><h2>Recent orders</h2><a href="{% url 'admin:mainapp_cartorder_changelist' %}">Manage all orders</a></div>
+    <div class="table-scroll"><table class="table-clean"><thead><tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Payment</th><th>Fulfilment</th></tr></thead><tbody>{% for order in recent_orders %}<tr><td><a href="{% url 'admin:mainapp_cartorder_change' order.pk %}">{{ order.invoice_no }}</a></td><td>{{ order.user.email }}</td><td>{{ order.payment_currency }} {{ order.payment_amount|default:order.price }}</td><td>{% if order.paid_status %}Paid{% else %}Pending{% endif %}</td><td>{% if order.delivery %}{{ order.delivery.get_status_display }}{% else %}Delivery not selected{% endif %}</td></tr>{% empty %}<tr><td colspan="5">No orders yet.</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+  <section class="surface account-panel"><h2>Management</h2><div class="dashboard-links">
+    {% if perms.mainapp.view_product %}<a class="button button-secondary" href="{% url 'admin:mainapp_product_changelist' %}">Products and stock</a>{% endif %}
+    {% if perms.mainapp.view_cartorder %}<a class="button button-secondary" href="{% url 'admin:mainapp_cartorder_changelist' %}">Orders</a>{% endif %}
+    {% if perms.mainapp.view_cartorder %}<a class="button button-secondary" href="{% url 'payment-monitor' %}">Payment monitoring</a>{% endif %}
+    {% if perms.delivery.manage_fulfilment %}<a class="button button-secondary" href="{% url 'admin:delivery_orderdelivery_changelist' %}">Delivery tracking</a>{% endif %}
+    {% if perms.payments.review_refundrequest %}<a class="button button-secondary" href="{% url 'admin:payments_refundrequest_changelist' %}">Refund requests</a>{% endif %}
+    {% if perms.notifications.manage_supportconversation %}<a class="button button-secondary" href="{% url 'admin:notifications_supportconversation_changelist' %}">Customer messages</a>{% endif %}
+    {% if perms.notifications.manage_notificationtemplate %}<a class="button button-secondary" href="{% url 'admin:notifications_notificationtemplate_changelist' %}">Email and SMS templates</a>{% endif %}
+    {% if perms.userauths.view_user %}<a class="button button-secondary" href="{% url 'admin:userauths_user_changelist' %}">Customers and staff roles</a>{% endif %}
+    {% if perms.mainapp.view_wishlist %}<a class="button button-secondary" href="{% url 'admin:mainapp_wishlist_changelist' %}">Wishlists</a>{% endif %}
+  </div></section>
+</section>{% endblock %}

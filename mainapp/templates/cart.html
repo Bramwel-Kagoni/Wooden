@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Your cart | Wooden{% endblock %}{% block content %}
+<section class="page-wrap"><h1 class="page-heading">Your cart</h1>
+<div class="cart-grid"><div class="surface">
+{% for product in products %}<article class="cart-item">
+<img src="{{ product.image }}" alt="{{ product.title }}"><div><h2>{{ product.title }}</h2><p class="muted">${{ product.price }} each</p>{% if product.stock <= product.low_stock_threshold %}<p class="stock-note">Only {{ product.stock }} left in stock.</p>{% endif %}
+<form method="post" action="{% url 'update_cart' product.pid %}" class="quantity-controls">{% csrf_token %}<input type="hidden" name="next" value="{% url 'cart' %}"><label for="quantity-{{ forloop.counter }}">Quantity</label><input id="quantity-{{ forloop.counter }}" class="quantity-input" type="number" name="quantity" min="1"{% if product.stock > 0 %} max="{{ product.stock }}"{% endif %} value="{{ product.quantity }}" required><button class="button button-secondary" type="submit">Update</button></form></div><div><p>Item total: ${{ product.subtotal }}</p><form method="post" action="{% url 'remove_from_cart' product.pid %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'cart' %}"><button class="button button-secondary" type="submit">Remove</button></form></div></article>
+{% empty %}<div class="empty-state"><h2>Your cart is empty</h2><p class="muted">Find a piece you love and it will be waiting here.</p><a class="button" href="{% url 'index' %}#product">Explore furniture</a></div>{% endfor %}
+</div><aside class="surface summary-card"><h2>Order summary</h2><p>Subtotal ({{ item_count }} item{{ item_count|pluralize }})</p><p>${{ total }}</p>{% if products %}<a class="button checkout-btn" href="{% url 'checkout' %}">Continue to checkout</a>{% endif %}<p><a class="muted" href="{% url 'index' %}#product">Continue shopping</a></p></aside></div></section>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}My account | Wooden{% endblock %}
+{% block content %}
+<section class="page-wrap">
+  <p class="muted">Your Wooden account</p><h1 class="page-heading">My orders and payments</h1>
+  <div class="account-summary-grid">
+    <div class="surface account-summary"><strong>{{ orders.count }}</strong><span>Orders</span></div>
+    <div class="surface account-summary"><strong>{{ paid_order_count }}</strong><span>Paid orders</span></div>
+    <div class="surface account-summary"><strong>{{ open_refund_count }}</strong><span>Refund requests in progress</span></div>
+    <div class="surface account-summary"><strong>{{ wishlist_count }}</strong><span>Saved items</span></div>
+  </div>
+
+  <div class="account-section-heading"><h2>Your orders</h2><a href="{% url 'index' %}#product">Continue shopping</a></div>
+  {% for order in orders %}
+    <article class="surface account-order-card">
+      <div class="account-order-heading"><div><h3>{{ order.invoice_no }}</h3><p class="muted">Placed {{ order.order_date|date:"F j, Y" }}</p></div>
+        <span class="status-pill">{% if order.paid_status %}Payment confirmed{% else %}Payment pending{% endif %}</span></div>
+      <div class="account-order-lines">{% for line in order.ordereditems_set.all %}<p>{{ line.item.title }} × {{ line.qty }} <span>${{ line.total }}</span></p>{% endfor %}</div>
+      <p><strong>Order total: {{ order.payment_currency|default:"USD" }} {{ order.payment_amount|default:order.price }}</strong></p>
+      {% if order.delivery %}<div class="account-delivery-status"><strong>Delivery: {{ order.delivery.get_status_display }}</strong><p>{{ order.delivery.get_method_display }} · {{ order.delivery.county.name }}{% if order.delivery.pickup_point %} · {{ order.delivery.pickup_point.name }}{% endif %}</p>{% if order.delivery.tracking_reference %}<p>Tracking reference: {{ order.delivery.tracking_reference }}</p>{% endif %}{% for event in order.delivery.events.all|slice:":3" %}<small>{{ event.get_status_display }} · {{ event.created_at|date:"M j, Y H:i" }}{% if event.note %} · {{ event.note }}{% endif %}</small><br>{% endfor %}</div>{% else %}<p class="muted">Delivery details are being arranged.</p>{% endif %}
+      <div class="account-order-actions"><a class="button button-secondary" href="{% url 'invoice' order.pk %}">View order</a>{% if order.paid_status %}<a class="button button-secondary" href="{% url 'refund-request' order.pk %}">Request a refund</a>{% endif %}<a class="button button-secondary" href="{% url 'support-new' %}?order={{ order.pk }}">Contact us about this order</a></div>
+    </article>
+  {% empty %}<div class="surface empty-state"><h2>No orders yet</h2><p class="muted">Your paid and pending orders will appear here.</p><a class="button" href="{% url 'index' %}#product">Explore furniture</a></div>{% endfor %}
+
+  <div class="account-columns">
+    <section class="surface account-panel"><h2>Payment history</h2>{% for payment in payments %}<p><strong>{{ payment.order.invoice_no }}</strong><br>{{ payment.amount }} {{ payment.currency }} · {{ payment.get_method_display }}<br><small>{{ payment.verified_at|date:"F j, Y H:i" }}</small></p>{% empty %}<p class="muted">Verified payments will appear here.</p>{% endfor %}</section>
+    <section class="surface account-panel"><h2>Refund requests</h2>{% for refund in refunds|slice:":6" %}<p><a href="{% url 'refund-request' refund.order_id %}">{{ refund.order.invoice_no }}</a> · {{ refund.requested_amount }} {{ refund.currency }} · {{ refund.get_status_display }}</p>{% empty %}<p class="muted">You have no refund requests.</p>{% endfor %}</section>
+  </div>
+  <section class="surface account-panel"><div class="account-section-heading"><h2>Store messages</h2><a href="{% url 'support-list' %}">View all</a></div>{% for conversation in conversations %}<p><a href="{% url 'support-conversation' conversation.pk %}">{{ conversation.subject }}</a> · {{ conversation.get_status_display }} · {{ conversation.updated_at|date:"M j, Y" }}</p>{% empty %}<p class="muted">Questions and updates from the store will appear here.</p>{% endfor %}<a class="button button-secondary" href="{% url 'support-new' %}">Contact the store</a> <a class="button button-secondary" href="{% url 'notification-preferences' %}">Marketing preferences</a></section>
+</section>
+{% endblock %}

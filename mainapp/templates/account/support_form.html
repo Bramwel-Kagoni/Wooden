@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}{{ form_title }} | Wooden{% endblock %}{% block content %}
+<section class="page-wrap"><div class="surface auth-card"><p class="muted">Customer care</p><h1 class="page-heading">{{ form_title }}</h1><form method="post">{% csrf_token %}
+<label for="support-subject">Subject</label><input id="support-subject" name="subject" maxlength="180" required value="{{ request.GET.subject|default:'' }}">
+<label for="support-order">Related order (optional)</label><select id="support-order" name="order_id"><option value="">No order selected</option>{% for order in orders %}<option value="{{ order.pk }}"{% if request.GET.order == order.pk|stringformat:"s" %} selected{% endif %}>{{ order.invoice_no }}</option>{% endfor %}</select>
+<label for="support-message">Your message</label><textarea id="support-message" name="message" rows="6" minlength="10" required></textarea>
+<button class="button" type="submit">Send message</button> <a class="button button-secondary" href="{% url 'customer-dashboard' %}">Cancel</a></form></div></section>{% endblock %}

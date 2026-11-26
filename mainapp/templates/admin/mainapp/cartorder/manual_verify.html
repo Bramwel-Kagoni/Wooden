@@ -1,0 +1,27 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div id="content-main">
+    <div class="module">
+        <h2>Manually verify payment for {{ original.invoice_no }}</h2>
+        <p>
+            Order total: <strong>${{ original.price }} USD</strong>{% if original.payment_amount %}; expected payment: <strong>{{ original.payment_currency }} {{ original.payment_amount }}</strong>{% endif %}.
+            Only continue after confirming the transaction is completed in the matching payment provider account.
+        </p>
+        <p>
+            This action records you as the reviewer, saves the transaction details, and marks the order paid.
+            It cannot be undone from this form.
+        </p>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {{ form.as_p }}
+            <div class="submit-row">
+                <button type="submit" class="default">Confirm manual verification</button>
+                <a class="button cancel-link" href="{% url 'admin:mainapp_cartorder_change' original.pk %}">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

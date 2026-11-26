@@ -1,0 +1,2 @@
+{% extends "notifications/emails/base_email.html" %}
+{% block content %}<h1 style="font-size:22px">Product is out of stock</h1><p>{{ message|linebreaksbr }}</p><p>Update the available quantity in Django Admin when stock is replenished.</p>{% endblock %}

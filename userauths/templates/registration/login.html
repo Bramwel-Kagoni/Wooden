@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% load socialaccount %}{% block title %}Sign in | Wooden{% endblock %}{% block content %}
+<section class="page-wrap"><div class="surface auth-card"><p class="muted">Welcome back</p><h1 class="page-heading">Sign in</h1>
+{% if form.errors %}<p role="alert" class="stock-note stock-out">Email, password, or human verification was not accepted. Please try again.</p>{% endif %}
+<form method="post" action="{% url 'login' %}">{% csrf_token %}<div class="form-field"><label for="id_username">Email</label>{{ form.username }}</div><div class="form-field"><label for="id_password">Password</label>{{ form.password }}</div>{% if form.captcha %}<div class="form-field">{{ form.captcha.errors }}{{ form.captcha }}</div>{% endif %}<input type="hidden" name="next" value="{{ next }}"><button class="button" type="submit">Sign in</button></form>
+{% if social_login_providers.google or social_login_providers.facebook %}<div class="social-login-divider"><span>Or continue with</span></div><div class="social-login-buttons">
+{% if social_login_providers.google %}<a class="social-login-button" href="{% provider_login_url 'google' %}"><span class="social-mark social-google">G</span>Continue with Google</a>{% endif %}
+{% if social_login_providers.facebook %}<a class="social-login-button" href="{% provider_login_url 'facebook' %}"><span class="social-mark social-facebook">f</span>Continue with Facebook</a>{% endif %}
+</div>{% endif %}
+<p class="muted auth-footnote">New to Wooden? <a href="{% url 'register' %}">Create an account</a>.</p></div></section>{% endblock %}

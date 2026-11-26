@@ -1,0 +1,13 @@
+<footer class="site-footer">
+    <div class="site-footer-inner">
+        <a class="site-brand" href="{% url 'index' %}">{% if profile and profile.name %}{{ profile.name }}{% else %}WOODEN{% endif %}<span>.</span></a>
+        <p>Furniture made for the way you live.</p>
+        <nav aria-label="Footer navigation">
+            <a href="{% url 'index' %}#product">Shop</a>
+            <a href="{% url 'cart' %}">Cart</a>
+            <a href="{% url 'wishlist' %}">Saved items</a>
+            {% if profile and profile.whatsapp_number %}<a href="https://wa.me/{{ profile.whatsapp_number }}">Contact</a>{% endif %}
+        </nav>
+        <small>© {% now "Y" %} Wooden. All rights reserved.</small>
+    </div>
+</footer>

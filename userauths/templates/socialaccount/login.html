@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% if process == "connect" %}Connect {{ provider.name }}{% else %}Continue with {{ provider.name }}{% endif %} | Wooden{% endblock %}
+
+{% block content %}
+<section class="page-wrap">
+    <div class="surface auth-card social-confirm-card">
+        <p class="muted">Secure account access</p>
+        {% if process == "connect" %}
+            <h1 class="page-heading">Connect {{ provider.name }}</h1>
+            <p>Link your {{ provider.name }} account to your Wooden account.</p>
+        {% else %}
+            <h1 class="page-heading">Continue with {{ provider.name }}</h1>
+            <p>You’ll securely sign in to Wooden using your {{ provider.name }} account.</p>
+        {% endif %}
+
+        <form method="post" class="social-confirm-form">
+            {% csrf_token %}
+            <button class="button social-confirm-submit" type="submit">
+                {% if process == "connect" %}Connect {{ provider.name }}{% else %}Continue with {{ provider.name }}{% endif %}
+            </button>
+        </form>
+        <a class="social-confirm-cancel" href="{% if request.user.is_authenticated %}{% url 'customer-dashboard' %}{% else %}{% url 'index' %}{% endif %}">Cancel and return to Wooden</a>
+    </div>
+</section>
+{% endblock %}

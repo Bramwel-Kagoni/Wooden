@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Message preferences | Wooden{% endblock %}{% block content %}
+<section class="page-wrap"><div class="surface auth-card"><p class="muted">Your choice</p><h1 class="page-heading">Marketing preferences</h1><p>Choose whether Wooden may send you promotions and special offers. These choices are separate from order and payment updates.</p>
+<form method="post">{% csrf_token %}{{ form.non_field_errors }}
+<div class="form-field"><label for="id_phone_number">Phone number</label>{{ form.phone_number }}{% for error in form.phone_number.errors %}<small class="stock-note stock-out">{{ error }}</small>{% endfor %}</div>
+<label class="preference-checkbox">{{ form.marketing_email_opt_in }} Send me promotions and offers by email</label>
+<label class="preference-checkbox">{{ form.marketing_sms_opt_in }} Send me promotions and offers by SMS</label>
+<button class="button" type="submit">Save preferences</button> <a class="button button-secondary" href="{% url 'customer-dashboard' %}">Back to account</a>
+</form></div></section>{% endblock %}

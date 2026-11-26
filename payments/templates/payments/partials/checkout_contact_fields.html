@@ -1,0 +1,9 @@
+<div class="checkout-contact-fields">
+    <label for="customer-phone">Phone number for order updates (optional)</label>
+    <input id="customer-phone" type="tel" name="customer_phone" value="{{ order.customer_phone }}"
+           placeholder="+2547XXXXXXXX" autocomplete="tel" inputmode="tel">
+    <label class="sms-opt-in">
+        <input type="checkbox" name="sms_notifications_opt_in" value="1"{% if order.sms_notifications_opt_in %} checked{% endif %}>
+        Send me payment and delivery updates by SMS
+    </label>
+</div>

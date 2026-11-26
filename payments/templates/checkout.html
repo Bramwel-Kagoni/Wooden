@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Checkout | Wooden{% endblock %}
+{% block content %}
+<section class="page-wrap">
+    <h1 class="page-heading">Review your order</h1>
+    <div class="surface invoice-paper">
+        <p class="muted">Signed in as {{ request.user.email }}</p>
+        <ul class="checkout-list">
+            {% for product in products %}
+                <li><span>{{ product.title }} × {{ product.quantity }}{% if product.stock <= product.low_stock_threshold %}<small class="stock-note">Only {{ product.stock }} in stock. Items are held for {{ reservation_minutes }} minutes after you start payment.</small>{% endif %}</span><span>${{ product.subtotal }} USD</span></li>
+            {% endfor %}
+        </ul>
+        <p>Furniture subtotal: ${{ item_subtotal }} USD</p>
+        {% if delivery %}<p>Delivery: {{ delivery.get_method_display }} · {{ delivery.county.name }} · ${{ delivery.fee }} USD</p>{% endif %}
+        <p class="invoice-summary"><strong>Order total: ${{ total }} USD</strong></p>
+
+        {% if not order.payment_started %}
+            <section class="delivery-choice">
+                <h2>Choose delivery or pickup</h2>
+                {% if counties %}
+                    <form method="post" action="{% url 'select-checkout-delivery' %}" id="delivery-choice-form">
+                        {% csrf_token %}
+                        <label for="delivery-county">County</label>
+                        <select id="delivery-county" name="county_id" required>
+                            <option value="">Choose a county</option>
+                            {% for county in counties %}<option value="{{ county.pk }}"{% if delivery.county_id == county.pk %} selected{% endif %}>{{ county.name }}</option>{% endfor %}
+                        </select>
+                        <label for="delivery-method">How would you like to receive your order?</label>
+                        <select id="delivery-method" name="method" required>
+                            <option value="">Choose an option</option>
+                            <option value="pickup"{% if delivery.method == 'pickup' %} selected{% endif %}>Collect from a pickup point</option>
+                            <option value="home"{% if delivery.method == 'home' %} selected{% endif %}>Home delivery</option>
+                        </select>
+                        <div id="pickup-fields">
+                            <label for="pickup-point">Pickup point</label>
+                            <select id="pickup-point" name="pickup_point_id">
+                                <option value="">Choose a pickup point</option>
+                                {% for county in counties %}{% for point in county.pickup_points.all %}<option value="{{ point.pk }}" data-county="{{ county.pk }}" data-fee="{{ point.pickup_fee }}"{% if delivery.pickup_point_id == point.pk %} selected{% endif %}>{{ county.name }} · {{ point.name }} · ${{ point.pickup_fee }} USD</option>{% endfor %}{% endfor %}
+                            </select>
+                        </div>
+                        <div id="home-fields">
+                            <label for="delivery-address">Home delivery address</label>
+                            <textarea id="delivery-address" name="delivery_address" rows="3" placeholder="Building, street, area and directions">{{ delivery.delivery_address }}</textarea>
+                        </div>
+                        <label for="delivery-instructions">Delivery instructions (optional)</label>
+                        <textarea id="delivery-instructions" name="customer_instructions" rows="2">{{ delivery.customer_instructions }}</textarea>
+                        <button class="button" type="submit">Save delivery details</button>
+                    </form>
+                {% else %}
+                    <p class="muted">Delivery options are being set up. Please contact the store before placing your order.</p>
+                {% endif %}
+            </section>
+        {% else %}
+            <p class="muted">Delivery details are locked while payment is in progress. Contact the store if they need correcting.</p>
+        {% endif %}
+
+        {% if payment_reservation_expired %}
+            <div class="payment-waiting"><div><strong>Your payment hold has expired</strong><p>Your order still needs payment confirmation. Please don’t pay again while its status is pending. Check your order or contact the store for help.</p><p><a class="button button-secondary" href="{% url 'invoice' order.id %}">Check order status</a> <a class="button button-secondary" href="{% url 'support-new' %}">Contact the store</a></p></div></div>
+        {% elif order.payment_started and order.payment_provider == "paypal" %}
+            <h2>Continue with PayPal</h2>
+            <p class="muted">Your order is priced in USD.</p>
+            {% if reservation_active %}<p class="muted">Your items are held until {{ order.stock_reservation.expires_at|date:"H:i" }}.</p>{% endif %}
+            {% if paypal_form %}<div class="payment-form">{{ paypal_form.render }}</div>{% else %}<p>PayPal is temporarily unavailable.</p>{% endif %}
+        {% elif order.payment_started and order.payment_provider == "paystack" %}
+            <h2>Continue with Paystack</h2>
+            <p class="muted">Paystack will charge KES {{ order.payment_amount }}. Its secure checkout offers the payment methods enabled for your account, including cards and M‑PESA.</p>
+            {% if reservation_active %}<p class="muted">Your items are held until {{ order.stock_reservation.expires_at|date:"H:i" }}.</p>{% endif %}
+            <form method="post" action="{% url 'paystack-initialize' %}">
+                {% csrf_token %}
+                {% include 'payments/partials/checkout_contact_fields.html' %}
+                <button class="payment-brand-button" type="submit" aria-label="Continue securely with Paystack">
+                    <span class="paystack-wordmark"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M3 4h19v5H3zm0 9h24v5H3zm0 9h19v5H3z"/></svg><strong>paystack</strong></span>
+                    <span class="payment-brand-detail">Continue securely · KES {{ order.payment_amount }}</span>
+                </button>
+            </form>
+        {% elif delivery %}
+            <h2>Choose how to pay</h2>
+            <p class="muted">Select PayPal or Paystack. Paystack checkout uses KES; the converted amount is shown before you continue.</p>
+            <p class="muted">Items in your order will be held for {{ reservation_minutes }} minutes after you start payment.</p>
+            <div class="payment-options">
+                {% if paypal_enabled %}
+                    <form method="post" action="{% url 'paypal-start' %}">
+                        {% csrf_token %}
+                        {% include 'payments/partials/checkout_contact_fields.html' %}
+                        <button class="payment-brand-button" type="submit" aria-label="Pay securely with PayPal">
+                            <span class="paypal-wordmark"><span class="paypal-mark" aria-hidden="true"><span>P</span><span>P</span></span><strong>PayPal</strong></span>
+                            <span class="payment-brand-detail">Secure checkout · USD</span>
+                        </button>
+                    </form>
+                {% endif %}
+                {% if paystack_enabled %}
+                    <form method="post" action="{% url 'paystack-initialize' %}">
+                        {% csrf_token %}
+                        {% include 'payments/partials/checkout_contact_fields.html' %}
+                        <button class="payment-brand-button" type="submit" aria-label="Pay securely with Paystack">
+                            <span class="paystack-wordmark"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M3 4h19v5H3zm0 9h24v5H3zm0 9h19v5H3z"/></svg><strong>paystack</strong></span>
+                            <span class="payment-brand-detail">Secure checkout · KES {{ paystack_kes_amount_display }}</span>
+                        </button>
+                    </form>
+                    <p class="muted">Paystack checkout supports card and M‑PESA when those channels are enabled for your account.</p>
+                {% endif %}
+                {% if not paypal_enabled and not paystack_enabled %}
+                    <p class="muted">Online payments are not configured yet. Please contact the shop.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+        <p><a class="muted" href="{% url 'cart' %}">Return to cart</a></p>
+    </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const method = document.getElementById("delivery-method");
+  const county = document.getElementById("delivery-county");
+  const pickup = document.getElementById("pickup-point");
+  const address = document.getElementById("delivery-address");
+  const pickupFields = document.getElementById("pickup-fields");
+  const homeFields = document.getElementById("home-fields");
+  if (!method) return;
+  const updateDeliveryFields = () => {
+    const isPickup = method.value === "pickup";
+    pickupFields.hidden = !isPickup;
+    homeFields.hidden = method.value !== "home";
+    pickup.required = isPickup;
+    address.required = method.value === "home";
+    const countyId = county.value;
+    for (const option of pickup.options) {
+      if (!option.value) continue;
+      const visible = !countyId || option.dataset.county === countyId;
+      option.hidden = !visible;
+      if (!visible && option.selected) pickup.value = "";
+    }
+  };
+  method.addEventListener("change", updateDeliveryFields);
+  county.addEventListener("change", updateDeliveryFields);
+  updateDeliveryFields();
+})();
+</script>
+{% endblock %}

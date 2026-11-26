@@ -1,0 +1,2 @@
+{% extends "notifications/emails/base_email.html" %}
+{% block content %}<h1 style="font-size:22px">Paid order needs stock review</h1><p>{{ message|linebreaksbr }}</p><p>Open the order in Django Admin and contact the customer with the next steps.</p>{% endblock %}

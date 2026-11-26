@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Payment monitoring | Wooden{% endblock %}
+{% block content %}
+<section class="page-wrap">
+  <div class="account-section-heading">
+    <div><p class="muted">Store management</p><h1 class="page-heading">Payment monitoring</h1></div>
+    <a class="button button-secondary" href="{% url 'staff-dashboard' %}">Business dashboard</a>
+  </div>
+  <div class="account-summary-grid">
+    <div class="surface account-summary"><strong>{{ pending_payment_count }}</strong><span>Payments awaiting confirmation</span></div>
+    <div class="surface account-summary"><strong>{{ attention_count }}</strong><span>PayPal notifications to review</span></div>
+  </div>
+
+  <section class="surface account-panel">
+    <h2>Pending customer payments</h2>
+    <p class="muted">Check the provider dashboard before manually verifying an order. Customers should not pay again while a transaction is unresolved.</p>
+    <div class="table-scroll"><table class="table-clean"><thead><tr><th>Invoice</th><th>Customer</th><th>Provider</th><th>Order total</th><th>Started</th><th>Action</th></tr></thead><tbody>
+      {% for order in pending_orders %}<tr>
+        <td>{{ order.invoice_no }}</td><td>{{ order.user.email }}</td><td>{{ order.get_payment_provider_display }}</td>
+        <td>{{ order.payment_currency|default:"USD" }} {{ order.payment_amount|default:order.price }}</td>
+        <td>{{ order.payment_started_at|date:"M j, Y H:i" }}{% if order.payment_started_at < stale_before %}<br><strong>Over 15 minutes</strong>{% endif %}</td>
+        <td><a href="{% url 'admin:mainapp_cartorder_change' order.pk %}">Review order</a></td>
+      </tr>{% empty %}<tr><td colspan="6">No payments are waiting for confirmation.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+
+  <section class="surface account-panel">
+    <h2>Recent PayPal IPN notifications</h2>
+    <p class="muted">A verified notification can still be rejected by the order checks if its invoice, amount, currency or receiving account does not match.</p>
+    <div class="table-scroll"><table class="table-clean"><thead><tr><th>Received</th><th>Invoice</th><th>PayPal status</th><th>Transaction</th><th>Listener result</th><th>Store order</th></tr></thead><tbody>
+      {% for ipn in recent_paypal_ipns %}<tr>
+        <td>{{ ipn.created_at|date:"M j, Y H:i:s" }}</td><td>{{ ipn.invoice|default:"—" }}</td><td>{{ ipn.payment_status|default:"—" }}</td>
+        <td>{{ ipn.txn_id|default:"—" }}</td><td>{% if ipn.monitor_attention %}<strong>{{ ipn.monitor_note }}</strong>{% else %}{{ ipn.monitor_note }}{% endif %}</td>
+        <td>{% if ipn.matched_order %}<a href="{% url 'admin:mainapp_cartorder_change' ipn.matched_order.pk %}">{{ ipn.matched_order.invoice_no }} · {% if ipn.matched_order.paid_status %}Paid{% else %}Pending{% endif %}</a>{% else %}No matching order{% endif %}</td>
+      </tr>{% empty %}<tr><td colspan="6">No PayPal IPN notifications have reached this site yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+
+  <section class="surface account-panel">
+    <h2>Recent Paystack attempts</h2>
+    <div class="table-scroll"><table class="table-clean"><thead><tr><th>Started</th><th>Invoice</th><th>Reference</th><th>Amount</th><th>State</th></tr></thead><tbody>
+      {% for attempt in recent_paystack_attempts %}<tr><td>{{ attempt.created_at|date:"M j, Y H:i" }}</td><td><a href="{% url 'admin:mainapp_cartorder_change' attempt.order_id %}">{{ attempt.order.invoice_no }}</a></td><td>{{ attempt.reference }}</td><td>{{ attempt.currency }} {{ attempt.amount }}</td><td>{{ attempt.get_status_display }}</td></tr>{% empty %}<tr><td colspan="5">No Paystack attempts yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+
+  <section class="surface account-panel">
+    <h2>Recently verified payments</h2>
+    <div class="table-scroll"><table class="table-clean"><thead><tr><th>Verified</th><th>Invoice</th><th>Transaction</th><th>Amount</th><th>Method</th><th>Recorded by</th></tr></thead><tbody>
+      {% for record in recent_verifications %}<tr><td>{{ record.verified_at|date:"M j, Y H:i" }}</td><td><a href="{% url 'admin:mainapp_cartorder_change' record.order_id %}">{{ record.order.invoice_no }}</a></td><td>{{ record.transaction_id }}</td><td>{{ record.currency }} {{ record.amount }}</td><td>{{ record.get_method_display }}</td><td>{{ record.verified_by|default:"Automatic" }}</td></tr>{% empty %}<tr><td colspan="6">No payment confirmations have been recorded yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+</section>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Request refund | Wooden{% endblock %}
+{% block content %}
+<section class="page-wrap"><div class="surface invoice-paper">
+  <p class="muted">Order {{ order.invoice_no }}</p><h1 class="page-heading">Request a refund</h1>
+  <p>Remaining refundable amount: <strong>{{ currency }} {{ remaining_amount }}</strong></p>
+  <p class="muted">Choose the whole remaining order or request a refund for selected item quantities. This submits a request for store review; the store processes any approved refund through the original payment provider.</p>
+  {% if order.refund_requests.all %}<h2>Previous requests</h2>{% for refund in order.refund_requests.all %}<p>{{ refund.requested_amount }} {{ refund.currency }} · {{ refund.get_status_display }}</p>{% endfor %}{% endif %}
+  <form method="post">{% csrf_token %}
+    <label><input type="checkbox" id="full-order-refund" name="full_order" value="1"> Refund the remaining balance for the whole order</label>
+    <div class="refund-items">{% for entry in lines %}<div class="refund-item-row"><div><strong>{{ entry.line.item.title }}</strong><br><small>{{ currency }} {{ entry.line.price }} per item · {{ entry.remaining }} refundable</small></div><label for="quantity-{{ entry.line.pk }}">Quantity</label><input id="quantity-{{ entry.line.pk }}" type="number" name="quantity_{{ entry.line.pk }}" min="0" max="{{ entry.remaining }}" value="0"></div>{% empty %}<p class="muted">There are no unrefunded item quantities remaining.</p>{% endfor %}</div>
+    <label for="refund-reason">Tell us why you’re requesting a refund</label><textarea id="refund-reason" name="reason" rows="5" required minlength="10"></textarea>
+    <button class="button" type="submit">Send refund request</button> <a class="button button-secondary" href="{% url 'customer-dashboard' %}">Cancel</a>
+  </form>
+</div></section>
+{% endblock %}
+{% block scripts %}<script>
+const fullRefund = document.getElementById("full-order-refund");
+fullRefund?.addEventListener("change", () => {
+  document.querySelectorAll(".refund-items input[type=number]").forEach((input) => {
+    input.disabled = fullRefund.checked;
+  });
+});
+</script>{% endblock %}
